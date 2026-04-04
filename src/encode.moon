@@ -1,3 +1,61 @@
+-- Check if gifsicle is available on the system
+gifsicle_available = nil
+
+check_gifsicle_available = ->
+	if gifsicle_available != nil
+		return gifsicle_available
+	
+	-- Try to run gifsicle --version to check if it's installed
+	result = utils.subprocess({args: {"gifsicle", "--version"}, cancellable: false})
+	gifsicle_available = result.status == 0
+	msg.verbose("gifsicle available: #{gifsicle_available}")
+	return gifsicle_available
+
+-- Apply gifsicle optimization to a GIF file
+-- Returns the output path (same as input if optimization failed or disabled)
+apply_gifsicle_optimization = (input_path, lossy) ->
+	if lossy <= 0
+		msg.verbose("gifsicle optimization disabled (lossy=#{lossy})")
+		return input_path
+	
+	if not check_gifsicle_available!
+		msg.info("gifsicle not available, skipping optimization")
+		return input_path
+	
+	-- Create a temporary output path
+	dir, filename = utils.split_path(input_path)
+	temp_path = utils.join_path(dir, "tmp_" .. filename)
+	
+	-- Build gifsicle command
+	-- -O3: Maximum optimization level
+	-- --lossy=N: Lossy compression (higher = more compression, lower quality)
+	-- --no-warnings: Suppress warnings
+	gifsicle_cmd = {
+		"gifsicle",
+		"-O3",
+		"--lossy=#{lossy}",
+		"--no-warnings",
+		input_path,
+		"-o", temp_path
+	}
+	
+	msg.info("Applying gifsicle optimization (lossy=#{lossy})...")
+	msg.verbose("gifsicle command: #{table.concat(gifsicle_cmd, " ")}")
+	
+	result = utils.subprocess({args: gifsicle_cmd, cancellable: false})
+	
+	if result.status == 0
+		-- Success: replace original with optimized version
+		os.remove(input_path)
+		os.rename(temp_path, input_path)
+		msg.info("gifsicle optimization complete")
+		return input_path
+	else
+		-- Failed: clean up temp file and return original
+		msg.warn("gifsicle optimization failed, using unoptimized GIF")
+		os.remove(temp_path)
+		return input_path
+
 get_active_tracks = ->
 	accepted =
 		video: true
@@ -437,6 +495,12 @@ encode = (region, startTime, endTime) ->
 			ewp = EncodeWithProgress(startTime, endTime)
 			res = ewp\startEncode(command)
 		if res
+			-- Apply gifsicle post-processing for GIF format if enabled
+			if format.outputExtension == "gif" and format.getGifsicleSettings
+				gifsicle_settings = format\getGifsicleSettings!
+				if gifsicle_settings and gifsicle_settings.enabled
+					out_path = apply_gifsicle_optimization(out_path, gifsicle_settings.lossy)
+			
 			message("Encoded successfully! Saved to\\N#{bold(out_path)}")
 			emit_event("encode-finished", "success")
 		else

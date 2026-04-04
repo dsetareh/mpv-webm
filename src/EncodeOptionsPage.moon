@@ -165,6 +165,9 @@ class EncodeOptionsPage extends Page
 			possibleValues: {{0, "bayer_scale 0"}, {1, "bayer_scale 1"},
 			{2, "bayer_scale 2"}, {3, "bayer_scale 3"}, {4, "bayer_scale 4"}, {5, "bayer_scale 5"}, {6, "sierra2_4a"}}
 
+		gifQualityPresetOpts =
+			possibleValues: {{"high", "High (256 colors)"}, {"balanced", "Balanced (128 colors)"}, {"small", "Small (64 colors)"}}
+
 		mp4PresetOpt =
 			possibleValues: {{0, "veryfast"}, {1, "faster"}, {2, "fast"}, {3, "medium"}, {4, "slow"}, {5, "slower"}, {6, "veryslow"}}
 		nvencPresetOpt =
@@ -185,6 +188,7 @@ class EncodeOptionsPage extends Page
 			{"video_speed", Option("list", "Video Speed", options.video_speed, speedOpts, -> @options[1][2]\getValue! == "mp4" or @options[1][2]\getValue! == "mp4-compat" or @options[1][2]\getValue! == "gif")},
 			{"mp4_preset", Option("list", "Preset", options.mp4_preset, mp4PresetOpt, -> @options[1][2]\getValue! == "mp4" or @options[1][2]\getValue! == "mp4-compat")},
 			{"nvenc_preset", Option("list", "Preset", options.nvenc_preset, nvencPresetOpt, -> @options[1][2]\getValue! == "mp4-nvenc")},
+			{"gif_quality_preset", Option("list", "GIF Quality", options.gif_quality_preset, gifQualityPresetOpts, -> @options[1][2]\getValue! == "gif")},
 			{"gif_dither", Option("list", "GIF Dither Type", options.gif_dither, gifDitherOpts, -> @options[1][2]\getValue! == "gif")},
 			-- {"force_square_pixels", Option("bool", "Force Square Pixels", options.force_square_pixels)},
 		}

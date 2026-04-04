@@ -77,6 +77,22 @@ local options = {
 	message_duration = 5,
 	-- gif dither mode, 0-5 for bayer w/ bayer_scale 0-5, 6 for paletteuse default (sierra2_4a)
 	gif_dither = 2,
+	-- GIF quality preset: "high", "balanced", or "small"
+	-- high: 256 colors, source fps, no gifsicle (best quality, larger files)
+	-- balanced: 128 colors, 15 fps, gifsicle lossy=30 (good balance, ~5MB for 5s)
+	-- small: 64 colors, 10 fps, gifsicle lossy=60 (smallest files, lower quality)
+	gif_quality_preset = "balanced",
+	-- Advanced GIF overrides (set to non-default to override preset)
+	-- max_colors: 0 = use preset, 32-256 = override palette size
+	gif_max_colors = 0,
+	-- fps: 0 = use preset, -1 = source fps, 1-60 = override fps
+	gif_fps = 0,
+	-- dither_mode: "" = use preset, "bayer", "floyd_steinberg", "sierra2", "none"
+	gif_dither_mode = "",
+	-- gifsicle_lossy: -1 = use preset, 0-200 = override (0 = disabled, higher = more compression)
+	gif_gifsicle_lossy = -1,
+	-- Max duration warning for GIFs (seconds)
+	gif_max_duration = 30,
 	-- Force square pixels on output video
 	-- Some players like recent Firefox versions display videos with non-square pixels with wrong aspect ratio
 	force_square_pixels = false,
