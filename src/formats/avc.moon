@@ -43,6 +43,7 @@ class AVCNVENC extends Format
 		@audioCodec = "aac"
 		@outputExtension = "mp4"
 		@acceptsBitrate = true
+		@usesCQ = true
 	getFlags: =>
 		{
 			-- nvenc fix thanks to advice from plugin creator (https://github.com/ekisu/mpv-webm/pull/175)

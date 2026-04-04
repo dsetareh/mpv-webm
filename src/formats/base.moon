@@ -10,6 +10,9 @@ class Format
 		@outputExtension = ""
 		-- A kinda weird flag, but... whatever, I don't have a better name for it.
 		@acceptsBitrate = true
+		-- If true, the format uses CQ (Constant Quality) instead of CRF.
+		-- NVENC codecs use CQ, while software encoders typically use CRF.
+		@usesCQ = false
 
 	-- Filters that should be applied before the transformations we do (crop, scale)
 	-- Should be a array of ffmpeg filters e.g. {"colormatrix=bt709", "sub"}.

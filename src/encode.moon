@@ -371,7 +371,9 @@ encode = (region, startTime, endTime) ->
 		
 		-- Also add CRF here, as it used to be a part of the non-strict flags.
 		-- This might change in the future, I don't know.
-		if options.crf >= 0
+		-- Note: NVENC codecs use CQ instead of CRF, so skip adding CRF for those.
+		if options.crf >= 0 and not format.usesCQ
+			msg.verbose("Adding CRF flag for non-strict encode: crf=#{options.crf}")
 			append(command, {
 				"--ovcopts-add=crf=#{options.crf}"
 			})

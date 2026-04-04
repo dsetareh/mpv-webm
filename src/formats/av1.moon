@@ -6,8 +6,10 @@ class AV1 extends Format
 		@audioCodec = "aac"
 		@outputExtension = "mp4"
 		@acceptsBitrate = true
+		@usesCQ = true
 
 	getFlags: =>
+		msg.verbose("Getting AV1 flags...")
 		{
 			"--ovcopts-add=preset=#{options.av1_preset}",
 			"--ovcopts-add=rc=vbr",
@@ -19,7 +21,6 @@ class AV1 extends Format
 			"--ovcopts-add=bf=#{options.av1_bframes}",
 			"--ovcopts-add=b_ref_mode=middle",
 			"--ovcopts-add=rc-lookahead=#{options.av1_lookahead}",
-			"--ovcopts-add=weighted_pred=1",
 			"--ovcopts-add=g=#{options.av1_gop_size}",
 			"--ovcopts-add=strict_gop=1",
 			"--ovcopts-add=cq=#{options.crf}"
