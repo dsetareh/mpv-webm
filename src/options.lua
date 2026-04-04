@@ -86,6 +86,15 @@ local options = {
 	-- corresponds to nvenc P1-P7 presets
 	nvenc_preset = 7,
 	video_speed = 1,
+	-- AV1 NVENC specific options for maximum compression
+	-- Preset: p1 (fastest) to p7 (slowest/best quality)
+	av1_preset = "p7",
+	-- Number of B-frames (0-5, more = better compression)
+	av1_bframes = 5,
+	-- Rate control lookahead (0-64, higher = better rate control)
+	av1_lookahead = 64,
+	-- GOP size for compression (higher = fewer I-frames = better compression)
+	av1_gop_size = 300,
 }
 
 mpopts.read_options(options)
