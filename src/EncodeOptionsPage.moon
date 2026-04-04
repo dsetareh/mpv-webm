@@ -182,7 +182,7 @@ class EncodeOptionsPage extends Page
 			-- {"target_filesize", Option("int", "Target Filesize", options.target_filesize, filesizeOpts)},
 			{"crf", Option("int", "CRF", options.crf, crfOpts)},
 			{"fps", Option("list", "FPS", options.fps, fpsOpts)},
-			{"video_speed", Option("list", "Video Speed", options.video_speed, speedOpts, -> @options[1][2]\getValue! == "mp4" or @options[1][2]\getValue! == "mp4-compat")},
+			{"video_speed", Option("list", "Video Speed", options.video_speed, speedOpts, -> @options[1][2]\getValue! == "mp4" or @options[1][2]\getValue! == "mp4-compat" or @options[1][2]\getValue! == "gif")},
 			{"mp4_preset", Option("list", "Preset", options.mp4_preset, mp4PresetOpt, -> @options[1][2]\getValue! == "mp4" or @options[1][2]\getValue! == "mp4-compat")},
 			{"nvenc_preset", Option("list", "Preset", options.nvenc_preset, nvencPresetOpt, -> @options[1][2]\getValue! == "mp4-nvenc")},
 			{"gif_dither", Option("list", "GIF Dither Type", options.gif_dither, gifDitherOpts, -> @options[1][2]\getValue! == "gif")},

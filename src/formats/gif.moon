@@ -45,6 +45,15 @@ class GIF extends Format
 				append(new_command, {v})
 				continue
 
+		-- Apply speed filter if video_speed is not 1
+		-- Use setpts to adjust timestamps, then fps filter to regenerate proper frame timing
+		if options.video_speed != 1
+			cfilter = cfilter .. "[vidtmp]setpts=#{1.0 / options.video_speed}*PTS[vidtmp];"
+			-- Use fps filter to regenerate proper timestamps after setpts
+			-- If an fps filter was already applied, use that value, otherwise use source fps
+			fps_value = options.fps > 0 and options.fps or mp.get_property_number("container-fps", 30)
+			cfilter = cfilter .. "[vidtmp]fps=#{fps_value}[vidtmp];"
+
 		-- complete the complex filter with split->palettegen->paletteuse
 		cfilter = cfilter .. "[vidtmp]split[topal][vidf];"
 		cfilter = cfilter .. "[topal]palettegen[pal];"
