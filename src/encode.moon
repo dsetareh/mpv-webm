@@ -267,7 +267,7 @@ find_path = (startTime, endTime) ->
 	if is_stream
 		if mp.get_property('file-format') == 'hls'
 			-- Attempt to dump the stream cache into a temporary file
-			path = utils.join_path(parse_directory('~'), 'cache_dump.ts')
+			path = get_temp_path('.ts')
 			mp.command_native({
 				'dump_cache',
 				seconds_to_time_string(startTime, false, true),
@@ -445,4 +445,4 @@ encode = (region, startTime, endTime) ->
 		-- Clean up pass log file.
 		os.remove(get_pass_logfile_path(out_path))
 		if is_temporary
-			os.remove(path)
+			cleanup_temp_file(path)

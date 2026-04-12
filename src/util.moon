@@ -161,7 +161,7 @@ format_filename = (startTime, endTime, videoFormat) ->
 
 	return "#{filename}.#{videoFormat.outputExtension}"
 
-parse_directory = (dir) ->
+export parse_directory = (dir) ->
 	home_dir = os.getenv("HOME")
 	if not home_dir
 		-- Windows home dir is obtained by USERPROFILE, or, if it fails, HOMEDRIVE + HOMEPATH
@@ -179,7 +179,7 @@ parse_directory = (dir) ->
 	return dir
 
 -- from stats.lua
-is_windows = type(package) == "table" and type(package.config) == "string" and package.config\sub(1, 1) == "\\"
+export is_windows = type(package) == "table" and type(package.config) == "string" and package.config\sub(1, 1) == "\\"
 
 trim = (s) ->
 	return s\match("^%s*(.-)%s*$")
@@ -238,3 +238,20 @@ reverse = (list) ->
 
 get_pass_logfile_path = (encode_out_path) ->
 	"#{encode_out_path}-video-pass1.log"
+
+export temp_files_to_clean = {}
+
+export get_temp_path = (extension) ->
+	temp_name = os.tmpname!
+	if is_windows and temp_name\sub(1, 1) == "\\"
+		temp_dir = os.getenv("TEMP") or os.getenv("TMP") or parse_directory("~")
+		temp_name = utils.join_path(temp_dir, temp_name)
+
+	full_path = temp_name .. (extension or "")
+	temp_files_to_clean[full_path] = true
+	return full_path
+
+export cleanup_temp_file = (path) ->
+	if path
+		os.remove(path)
+		temp_files_to_clean[path] = nil
