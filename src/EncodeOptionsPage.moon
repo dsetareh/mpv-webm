@@ -183,7 +183,7 @@ class EncodeOptionsPage extends Page
 			-- {"strict_filesize_constraint", Option("bool", "Strict Filesize Constraint", options.strict_filesize_constraint)},
 			-- {"write_filename_on_metadata", Option("bool", "Write Filename on Metadata", options.write_filename_on_metadata)},
 			-- {"target_filesize", Option("int", "Target Filesize", options.target_filesize, filesizeOpts)},
-			{"crf", Option("int", "CRF", options.crf, crfOpts)},
+			{"crf", Option("int", "CRF", options.crf, crfOpts, -> @options[1][2]\getValue! != "gif")},
 			{"fps", Option("list", "FPS", options.fps, fpsOpts)},
 			{"video_speed", Option("list", "Video Speed", options.video_speed, speedOpts, -> @options[1][2]\getValue! == "mp4" or @options[1][2]\getValue! == "mp4-compat" or @options[1][2]\getValue! == "gif")},
 			{"mp4_preset", Option("list", "Preset", options.mp4_preset, mp4PresetOpt, -> @options[1][2]\getValue! == "mp4" or @options[1][2]\getValue! == "mp4-compat")},
@@ -206,11 +206,23 @@ class EncodeOptionsPage extends Page
 
 	leftKey: =>
 		(self\getCurrentOption!)\leftKey!
+		self\onFormatChange!
 		self\draw!
 
 	rightKey: =>
 		(self\getCurrentOption!)\rightKey!
+		self\onFormatChange!
 		self\draw!
+
+	onFormatChange: =>
+		format = @options[1][2]\getValue!
+		if format == "gif"
+			scaleOpt = @options[2][2]
+			if scaleOpt.value == 1
+				scaleOpt\setValue(360)
+			elseif scaleOpt.value > 5
+				scaleOpt\setValue(480)
+
 
 	prevOpt: =>
 		for i = @currentOption - 1, 1, -1
