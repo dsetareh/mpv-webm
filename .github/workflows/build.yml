@@ -8,13 +8,28 @@ jobs:
       - run: sudo apt-get install -y lua5.1 luarocks make
       - run: sudo luarocks install moonscript
       - run: make
-      - uses: "marvinpinto/action-automatic-releases@latest"
-        if: ${{ github.ref == 'refs/heads/master' }}
+      - name: Get current date
+        if: github.ref == 'refs/heads/master'
+        id: date
+        run: echo "date=$(date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
+      - name: Update latest release
+        if: github.ref == 'refs/heads/master'
+        uses: softprops/action-gh-release@v3
         with:
-          repo_token: "${{ secrets.GITHUB_TOKEN }}"
-          automatic_release_tag: "latest"
+          tag_name: latest
           prerelease: true
-          title: "Development Build"
+          name: "Development Build"
+          make_latest: "false"
+          files: |
+            build/webm.lua
+            build/webm.conf
+      - name: Create dated release
+        if: github.ref == 'refs/heads/master'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: "v${{ steps.date.outputs.date }}"
+          name: "Build ${{ steps.date.outputs.date }}"
+          make_latest: "true"
           files: |
             build/webm.lua
             build/webm.conf
