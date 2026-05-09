@@ -3,33 +3,28 @@ on: [push]
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v6
       - run: sudo apt-get install -y lua5.1 luarocks make
       - run: sudo luarocks install moonscript
       - run: make
-      - name: Get current date
-        if: github.ref == 'refs/heads/master'
-        id: date
-        run: echo "date=$(date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
-      - name: Update latest release
-        if: github.ref == 'refs/heads/master'
-        uses: softprops/action-gh-release@v3
+      - name: Generate release tag
+        if: ${{ github.ref == 'refs/heads/master' }}
+        id: tag
+        run: |
+          git fetch --tags
+          DATE=$(date +%Y.%m.%d)
+          PREFIX="v${DATE}."
+          COUNT=$(git tag -l "${PREFIX}*" | wc -l)
+          echo "tag=${PREFIX}${COUNT}" >> $GITHUB_OUTPUT
+      - uses: softprops/action-gh-release@v3
+        if: ${{ github.ref == 'refs/heads/master' }}
         with:
-          tag_name: latest
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: "Development Build ${{ steps.tag.outputs.tag }}"
           prerelease: true
-          name: "Development Build"
-          make_latest: "false"
-          files: |
-            build/webm.lua
-            build/webm.conf
-      - name: Create dated release
-        if: github.ref == 'refs/heads/master'
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: "v${{ steps.date.outputs.date }}"
-          name: "Build ${{ steps.date.outputs.date }}"
-          make_latest: "true"
           files: |
             build/webm.lua
             build/webm.conf

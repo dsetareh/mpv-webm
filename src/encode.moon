@@ -456,8 +456,9 @@ encode = (region, startTime, endTime) ->
 		
 		-- Also add CRF here, as it used to be a part of the non-strict flags.
 		-- This might change in the future, I don't know.
-		-- Note: NVENC codecs use CQ instead of CRF, so skip adding CRF for those.
-		if options.crf >= 0 and not format.usesCQ
+		-- Note: NVENC codecs use CQ instead of CRF (usesCQ=true), so skip adding CRF for those.
+		-- Note: GIF uses its own palette-based quality system and ignores CRF entirely.
+		if options.crf >= 0 and not format.usesCQ and format.videoCodec != "gif"
 			msg.verbose("Adding CRF flag for non-strict encode: crf=#{options.crf}")
 			append(command, {
 				"--ovcopts-add=crf=#{options.crf}"
