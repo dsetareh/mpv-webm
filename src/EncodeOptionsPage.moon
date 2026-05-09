@@ -192,6 +192,7 @@ class EncodeOptionsPage extends Page
 			{"gif_dither", Option("list", "GIF Dither Type", options.gif_dither, gifDitherOpts, -> @options[1][2]\getValue! == "gif")},
 			-- {"force_square_pixels", Option("bool", "Force Square Pixels", options.force_square_pixels)},
 		}
+		@lastFormat = @options[1][2]\getValue!
 
 		@keybinds =
 			"LEFT": self\leftKey
@@ -216,12 +217,17 @@ class EncodeOptionsPage extends Page
 
 	onFormatChange: =>
 		format = @options[1][2]\getValue!
+		if format == @lastFormat
+			return
+
 		if format == "gif"
 			scaleOpt = @options[2][2]
 			if scaleOpt.value == 1
 				scaleOpt\setValue(360)
 			elseif scaleOpt.value > 5
 				scaleOpt\setValue(480)
+
+		@lastFormat = format
 
 
 	prevOpt: =>

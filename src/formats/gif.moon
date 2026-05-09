@@ -64,6 +64,7 @@ class GIF extends Format
 		
 		-- Get effective GIF settings from preset/overrides
 		gif_settings = get_gif_settings!
+		effective_fps_filter = gif_settings.fps > 0 and "fps=#{gif_settings.fps}" or nil
 
 		start_ts = seconds_to_time_string(startTime, false, true)
 		end_ts = seconds_to_time_string(endTime, false, true)
@@ -79,9 +80,6 @@ class GIF extends Format
 		if mp.get_property("deinterlace") == "yes"
 			cfilter = cfilter .. "[vidtmp]yadif=mode=1[vidtmp];"
 
-		-- Track if fps filter was already applied
-		fps_applied = false
-
 		-- Remove vf-add commands and prepare a complex filter
 		for _, v in ipairs command
 			-- Other possible vf commands may be OK, but only convert fps, scale, crop, rotate and eq for now
@@ -90,9 +88,7 @@ class GIF extends Format
 				n = v\gsub("^%-%-vf%-add=", "")\gsub("^lavfi%-", "")
 				cfilter = cfilter .. "[vidtmp]#{n}[vidtmp];"
 			else if v\match("^%-%-vf%-add=fps")
-				-- Track that fps was applied, but we'll override with preset fps if needed
-				fps_applied = true
-				-- Skip the fps filter here, we'll apply our own below
+				effective_fps_filter = v\gsub("^%-%-vf%-add=", "")
 				continue
 			else if v\match("^%-%-video%-rotate=90")
 				cfilter = cfilter .. "[vidtmp]transpose=1[vidtmp];"
@@ -112,13 +108,12 @@ class GIF extends Format
 		-- Use setpts to adjust timestamps, then fps filter to regenerate proper frame timing
 		if options.video_speed != 1
 			cfilter = cfilter .. "[vidtmp]setpts=#{1.0 / options.video_speed}*PTS[vidtmp];"
-			-- Use fps filter to regenerate proper timestamps after setpts
-			-- Use preset fps or source fps
-			fps_value = gif_settings.fps > 0 and gif_settings.fps or mp.get_property_number("container-fps", 30)
-			cfilter = cfilter .. "[vidtmp]fps=#{fps_value}[vidtmp];"
-		else if gif_settings.fps > 0
-			-- Apply preset fps if not already applied and video_speed is 1
-			cfilter = cfilter .. "[vidtmp]fps=#{gif_settings.fps}[vidtmp];"
+			if effective_fps_filter == nil
+				fps_value = mp.get_property_number("container-fps", 30)
+				effective_fps_filter = "fps=#{fps_value}"
+			cfilter = cfilter .. "[vidtmp]#{effective_fps_filter}[vidtmp];"
+		else if effective_fps_filter != nil
+			cfilter = cfilter .. "[vidtmp]#{effective_fps_filter}[vidtmp];"
 
 		-- complete the complex filter with split->palettegen->paletteuse
 		cfilter = cfilter .. "[vidtmp]split[topal][vidf];"

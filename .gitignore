@@ -2,4 +2,6 @@
 build
 AGENTS.md
 GEMINI.md
-.roo/*
+.roo/
+tests/videos
+.kilo/

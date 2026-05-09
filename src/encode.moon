@@ -12,15 +12,21 @@ check_gifsicle_available = ->
 	return gifsicle_available
 
 -- Apply gifsicle optimization to a GIF file
--- Returns the output path (same as input if optimization failed or disabled)
+-- Returns a status table with the final output path and whether post-processing succeeded.
 apply_gifsicle_optimization = (input_path, lossy) ->
 	if lossy <= 0
 		msg.verbose("gifsicle optimization disabled (lossy=#{lossy})")
-		return input_path
+		return {
+			path: input_path
+			success: true
+		}
 	
 	if not check_gifsicle_available!
 		msg.info("gifsicle not available, skipping optimization")
-		return input_path
+		return {
+			path: input_path
+			success: true
+		}
 	
 	-- Create a temporary output path
 	dir, filename = utils.split_path(input_path)
@@ -46,15 +52,36 @@ apply_gifsicle_optimization = (input_path, lossy) ->
 	
 	if result.status == 0
 		-- Success: replace original with optimized version
-		os.remove(input_path)
-		os.rename(temp_path, input_path)
+		removed, remove_error = os.remove(input_path)
+		if not removed
+			msg.warn("gifsicle optimization could not replace the original GIF: #{remove_error}")
+			os.remove(temp_path)
+			return {
+				path: input_path
+				success: true
+			}
+
+		renamed, rename_error = os.rename(temp_path, input_path)
+		if not renamed
+			msg.error("gifsicle optimization created a GIF, but moving it into place failed: #{rename_error}")
+			return {
+				path: temp_path
+				success: false
+			}
+
 		msg.info("gifsicle optimization complete")
-		return input_path
+		return {
+			path: input_path
+			success: true
+		}
 	else
 		-- Failed: clean up temp file and return original
 		msg.warn("gifsicle optimization failed, using unoptimized GIF")
 		os.remove(temp_path)
-		return input_path
+		return {
+			path: input_path
+			success: true
+		}
 
 get_active_tracks = ->
 	accepted =
@@ -496,13 +523,19 @@ encode = (region, startTime, endTime) ->
 			res = ewp\startEncode(command)
 		if res
 			-- Apply gifsicle post-processing for GIF format if enabled
+			gifsicle_result = nil
 			if format.outputExtension == "gif" and format.getGifsicleSettings
 				gifsicle_settings = format\getGifsicleSettings!
 				if gifsicle_settings and gifsicle_settings.enabled
-					out_path = apply_gifsicle_optimization(out_path, gifsicle_settings.lossy)
+					gifsicle_result = apply_gifsicle_optimization(out_path, gifsicle_settings.lossy)
+					out_path = gifsicle_result.path
 			
-			message("Encoded successfully! Saved to\\N#{bold(out_path)}")
-			emit_event("encode-finished", "success")
+			if gifsicle_result and not gifsicle_result.success
+				message("Encode failed after GIF optimization! Check the logs for details.\\NPartial output saved to\\N#{bold(out_path)}")
+				emit_event("encode-finished", "fail")
+			else
+				message("Encoded successfully! Saved to\\N#{bold(out_path)}")
+				emit_event("encode-finished", "success")
 		else
 			message("Encode failed! Check the logs for details.")
 			emit_event("encode-finished", "fail")
