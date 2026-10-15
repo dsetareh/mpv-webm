@@ -58,16 +58,19 @@ class GIF extends Format
 		@audioCodec = ""
 		@outputExtension = "gif"
 		@acceptsBitrate = false
+		-- GIF builds its own video filter graph, so it applies the speed
+		-- trim/setpts itself; encode then skips the generic video speed flags.
+		@handlesSpeedInFilterGraph = true
 
-	postCommandModifier: (command, region, startTime, endTime) =>
+	postCommandModifier: (command, region, times) =>
 		new_command = {}
-		
+
 		-- Get effective GIF settings from preset/overrides
 		gif_settings = get_gif_settings!
 		effective_fps_filter = gif_settings.fps > 0 and "fps=#{gif_settings.fps}" or nil
 
-		start_ts = seconds_to_time_string(startTime, false, true)
-		end_ts = seconds_to_time_string(endTime, false, true)
+		start_ts = seconds_to_time_string(times.sourceStart, false, true)
+		end_ts = seconds_to_time_string(times.sourceEnd, false, true)
 		-- Escape hell...
 		start_ts = start_ts\gsub(":", "\\\\:")
 		end_ts = end_ts\gsub(":", "\\\\:")
@@ -104,10 +107,11 @@ class GIF extends Format
 				append(new_command, {v})
 				continue
 
-		-- Apply speed filter if video_speed is not 1
-		-- Use setpts to adjust timestamps, then fps filter to regenerate proper frame timing
-		if options.video_speed != 1
-			cfilter = cfilter .. "[vidtmp]setpts=#{1.0 / options.video_speed}*PTS[vidtmp];"
+		-- Apply speed retime if needed: rebase to the selection origin, scale,
+		-- then shift back so the graph output matches the encoder timeline.
+		if times.speed != 1
+			cfilter = cfilter .. "[vidtmp]setpts=(PTS-#{times.sourceStart}/TB)/#{times.speed}[vidtmp];"
+			cfilter = cfilter .. "[vidtmp]setpts=PTS+#{times.sourceStart}/TB[vidtmp];"
 			if effective_fps_filter == nil
 				fps_value = get_source_fps!
 				effective_fps_filter = "fps=#{fps_value}"

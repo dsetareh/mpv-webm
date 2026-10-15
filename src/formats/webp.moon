@@ -23,14 +23,11 @@ class WebP extends Format
 
 	getPostFilters: =>
 		filters = {}
-		-- Speed up/slow down the animation like the GIF format does: warp the
-		-- timestamps, then let the fps cap below resample the sped-up stream.
-		if options.video_speed != 1
-			append(filters, {"setpts=#{1.0 / options.video_speed}*PTS"})
 		-- Every WebP frame is an independent image (the webp muxer stitches
 		-- single-frame WebP files, there is no inter-frame compression), so the
 		-- frame rate is the main size lever. Cap it like the GIF presets do,
-		-- unless the user set a global fps.
+		-- unless the user set a global fps. (Speed retiming is handled by the
+		-- generic speed flags in encode.moon.)
 		if options.fps <= 0 and options.webp_fps > 0
 			append(filters, {"fps=#{options.webp_fps}"})
 		return filters
