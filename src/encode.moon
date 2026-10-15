@@ -172,9 +172,9 @@ get_fps_filters = ->
 	return {}
 
 get_contrast_brightness_and_saturation_filters = ->
-	mpv_brightness = mp.get_property("brightness")
-	mpv_contrast = mp.get_property("contrast")
-	mpv_saturation = mp.get_property("saturation")
+	mpv_brightness = mp.get_property_number("brightness", 0)
+	mpv_contrast = mp.get_property_number("contrast", 0)
+	mpv_saturation = mp.get_property_number("saturation", 0)
 
 	if mpv_brightness == 0 and mpv_contrast == 0 and mpv_saturation == 0
 		-- Default values, no need to change anything.
@@ -267,6 +267,46 @@ get_metadata_flags = ->
 	title = mp.get_property("filename/no-ext")
 	return {"--oset-metadata=title=%#{string.len(title)}%#{title}"}
 
+-- Wrap a filter parameter in mpv's raw string syntax so property expansion
+-- can't interpret anything inside it.
+quote_filter_param = (value) ->
+	"%#{string.len(value)}%#{value}"
+
+-- mpv exposes libavfilter bridge filters as "lavfi-<name>" and reports their
+-- arguments as positional placeholders (@0, @1, ...) or as regular option
+-- names. The placeholder form is only understood by mpv's own option parser,
+-- so turn it into a libavfilter-style argument list. Values are left unquoted
+-- because the GIF format embeds these filters in a raw graph, where mpv's
+-- property expansion (and with it the %N% raw string syntax) does not run.
+serialize_lavfi_filter = (filter) ->
+	name = filter["name"]
+	params = filter["params"] or {}
+
+	if name == "lavfi"
+		graph = params["graph"]
+		return graph and "#{name}=[#{graph}]" or name
+
+	positional = {}
+	named = {}
+	for key, value in pairs params
+		index = key\match("^@(%d+)$")
+		if index
+			positional[tonumber(index) + 1] = value
+		else
+			named[key] = value
+
+	args = {}
+	if #positional > 0
+		for value in *positional
+			append(args, {value})
+	else
+		keys = [key for key in pairs named]
+		table.sort(keys)
+		for key in *keys
+			append(args, {"#{key}=#{named[key]}"})
+
+	return #args > 0 and "#{name}=#{table.concat(args, ":")}" or name
+
 apply_current_filters = (filters) ->
 	vf = mp.get_property_native("vf")
 	msg.verbose("apply_current_filters: got #{#vf} currently applied.")
@@ -279,8 +319,11 @@ apply_current_filters = (filters) ->
 			continue
 		str = filter["name"]
 		params = filter["params"] or {}
-		for k, v in pairs params
-			str = str .. ":#{k}=%#{string.len(v)}%#{v}"
+		if str == "lavfi" or str\match("^lavfi%-")
+			str = serialize_lavfi_filter(filter)
+		else
+			for k, v in pairs params
+				str = str .. ":#{k}=#{quote_filter_param(v)}"
 		append(filters, {str})
 
 get_video_filters = (format, region) ->
@@ -295,7 +338,8 @@ get_video_filters = (format, region) ->
 
 	append(filters, get_scale_filters!)
 	append(filters, get_fps_filters!)
-	append(filters, get_contrast_brightness_and_saturation_filters!)
+	if options.apply_current_filters
+		append(filters, get_contrast_brightness_and_saturation_filters!)
 
 	append(filters, format\getPostFilters!)
 
@@ -434,9 +478,10 @@ encode = (region, startTime, endTime) ->
 			
 			if options.strict_filesize_constraint
 				type = format.videoCodec != "" and "ovc" or "oac"
+				strict_bitrate = format.videoCodec != "" and video_bitrate or audio_bitrate
 				append(command, {
-					"--#{type}opts-add=minrate=#{bitrate}k",
-					"--#{type}opts-add=maxrate=#{bitrate}k",
+					"--#{type}opts-add=minrate=#{strict_bitrate}k",
+					"--#{type}opts-add=maxrate=#{strict_bitrate}k",
 				})
 		else
 			type = format.videoCodec != "" and "ovc" or "oac"
@@ -481,7 +526,10 @@ encode = (region, startTime, endTime) ->
 
 	-- Do the first pass now, as it won't require the output path. I don't think this works on streams.
 	-- Also this will ignore run_detached, at least for the first pass.
-	if options.twopass and format.supportsTwopass and not is_stream
+	-- The current x264/x265 settings cannot use a second pass in constant-quality mode.
+	-- Other encoders, including libvpx and libaom, can still use two passes.
+	constant_quality_x26x = options.target_filesize <= 0 and (format.videoCodec == "libx264" or format.videoCodec == "libx265")
+	if options.twopass and format.supportsTwopass and not constant_quality_x26x and not is_stream
 		-- copy the commandline
 		first_pass_cmdline = [arg for arg in *command]
 		append(first_pass_cmdline, {
@@ -544,5 +592,7 @@ encode = (region, startTime, endTime) ->
 		
 		-- Clean up pass log file.
 		os.remove(get_pass_logfile_path(out_path))
+		os.remove "x264_2pass.log"
+		os.remove "x264_2pass.log.mbtree"
 		if is_temporary
 			os.remove(path)
