@@ -55,7 +55,7 @@ class MainPage extends Page
 		-- ass\append("#{bold('WebM maker')}\\N\\N")
 		ass\append("\\N[#{bold(seconds_to_time_string(@startTime))}-#{bold(seconds_to_time_string(@endTime))}](#{options.video_speed}x)\\N")
 		-- get source and output video properties
-		source_fps = mp.get_property_number("container-fps")
+		source_fps = get_source_fps!
 		source_height = mp.get_property("height")
 		source_width = mp.get_property("width")
 		source_ratio = source_width / source_height

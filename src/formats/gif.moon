@@ -109,7 +109,7 @@ class GIF extends Format
 		if options.video_speed != 1
 			cfilter = cfilter .. "[vidtmp]setpts=#{1.0 / options.video_speed}*PTS[vidtmp];"
 			if effective_fps_filter == nil
-				fps_value = mp.get_property_number("container-fps", 30)
+				fps_value = get_source_fps!
 				effective_fps_filter = "fps=#{fps_value}"
 			cfilter = cfilter .. "[vidtmp]#{effective_fps_filter}[vidtmp];"
 		else if effective_fps_filter != nil

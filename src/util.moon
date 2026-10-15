@@ -14,6 +14,18 @@ append = (a, b) ->
 		a[#a+1] = val
 	return a
 
+-- Source FPS used for display and filters. Prefers the container value, but
+-- falls back to mpv's measured estimate (estimated-vf-fps): some containers
+-- (e.g. variable-framerate DVR recordings) report no FPS at all, making
+-- container-fps nil/0 and crashing callers that do math.floor(nil).
+get_source_fps = ->
+	fps = mp.get_property_number("container-fps")
+	if fps == nil or fps < 1 or fps > 400
+		fps = mp.get_property_number("estimated-vf-fps")
+	if fps == nil or fps < 1 or fps > 400
+		fps = 30
+	return fps
+
 seconds_to_time_string = (seconds, no_ms, full) ->
 	if seconds < 0
 		return "unknown"
@@ -32,7 +44,7 @@ normalized_length_to_time_string = (seconds) ->
 	normalizedfps = options.fps
 	-- if user wants source fps, get it
 	if options.fps == -1
-		normalizedfps = mp.get_property_number("container-fps")
+		normalizedfps = get_source_fps!
 	-- if the number is still garbage just assume 60
 	if normalizedfps < 1 or normalizedfps > 400
 		normalizedfps = 60

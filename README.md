@@ -18,6 +18,7 @@ my improved version of https://github.com/ekisu/mpv-webm
     - cleaned up options page
 - more output fps and resolution options (900p, 144fps, 5fps, etc...)
 - speed controls (no guarantees this works)
+- adds animated `webp` output (libwebp; quality option, fps capped at 15 by default for smaller files)
 - other minor changes
 
 <img src="/img/main_osd.png" alt="Main UI Example" width="600px"/>

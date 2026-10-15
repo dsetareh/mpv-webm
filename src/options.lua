@@ -51,6 +51,7 @@ local options = {
 	-- mp4-nvenc (h264-NVENC/AAC)
 	-- webm-vp8 (libvpx/libvorbis)
 	-- gif
+	-- webp (animated, libwebp)
 	-- mp3 (libmp3lame)
 	-- and raw (rawvideo/pcm_s16le).
 	output_format = "mp4",
@@ -93,6 +94,18 @@ local options = {
 	gif_gifsicle_lossy = -1,
 	-- Max duration warning for GIFs (seconds)
 	gif_max_duration = 30,
+	-- Animated WebP quality (0-100, higher = better quality and bigger file)
+	webp_quality = 75,
+	-- FPS cap for animated WebP output. Every WebP frame is a full image, so a
+	-- lower FPS means much smaller files. -1 uses the source FPS.
+	webp_fps = 15,
+	-- Encode WebP losslessly (pixel-perfect, much larger files; best for
+	-- screen content). In lossless mode the quality value acts as an
+	-- effort/speed trade-off instead of a fidelity knob.
+	webp_lossless = false,
+	-- WebP encoder effort, 0-6. Higher compresses better per quality level,
+	-- but is slower. 6 is the maximum.
+	webp_effort = 6,
 	-- Force square pixels on output video
 	-- Some players like recent Firefox versions display videos with non-square pixels with wrong aspect ratio
 	force_square_pixels = false,

@@ -38,5 +38,12 @@ class TestFormats(BaseTestCase):
     def test_gif(self):
         self._test_with_format('gif')
 
+    def test_webp(self):
+        self._test_with_format('webp')
+
+    def test_webp_speed(self):
+        self.updateScriptOptions({'video_speed': 2})
+        self._test_with_format('webp')
+
     # TODO Test raw (probably too big, would require using a smaller section)
     # and mp4-nvenc (yeah, good luck using that on GitHub Actions)

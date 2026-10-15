@@ -157,7 +157,7 @@ class EncodeOptionsPage extends Page
 			possibleValues: {{0.5, "0.5x"}, {0.75, "0.75x"}, {1, "1x"}, {1.25, "1.25x"}, {1.5, "1.5x"}, {1.75, "1.75x"}, {2, "2x"}, {2.5, "2.5x"}, {3, "3x"}, {3.5, "3.5x"}, {4, "4x"}, {5, "5x"}, {6, "6x"}, {7, "7x"}, {8, "8x"}, {9, "9x"}, {10, "10x"}}
 
 
-		formatIds = {"av1", "hevc", "webm-vp9", "mp4", "mp4-nvenc", "mp4-compat", "webm-vp8", "gif", "mp3", "raw"}
+		formatIds = {"av1", "hevc", "webm-vp9", "mp4", "mp4-nvenc", "mp4-compat", "webm-vp8", "gif", "webp", "mp3", "raw"}
 		formatOpts =
 			possibleValues: [{fId, formats[fId].displayName} for fId in *formatIds]
 
@@ -167,6 +167,14 @@ class EncodeOptionsPage extends Page
 
 		gifQualityPresetOpts =
 			possibleValues: {{"high", "High (256 colors)"}, {"balanced", "Balanced (128 colors)"}, {"small", "Small (64 colors)"}}
+		webpQualityOpts =
+			step: 5
+			min: 0
+			max: 100
+		webpFpsOpts =
+			possibleValues: {{-1, "source"}, {5}, {10}, {15}, {24}, {30}, {60}}
+		webpEffortOpts =
+			possibleValues: {{0, "0 (fastest)"}, {1}, {2}, {3}, {4}, {5}, {6, "6 (smallest)"}}
 
 		mp4PresetOpt =
 			possibleValues: {{0, "veryfast"}, {1, "faster"}, {2, "fast"}, {3, "medium"}, {4, "slow"}, {5, "slower"}, {6, "veryslow"}}
@@ -183,13 +191,17 @@ class EncodeOptionsPage extends Page
 			-- {"strict_filesize_constraint", Option("bool", "Strict Filesize Constraint", options.strict_filesize_constraint)},
 			-- {"write_filename_on_metadata", Option("bool", "Write Filename on Metadata", options.write_filename_on_metadata)},
 			-- {"target_filesize", Option("int", "Target Filesize", options.target_filesize, filesizeOpts)},
-			{"crf", Option("int", "CRF", options.crf, crfOpts, -> @options[1][2]\getValue! != "gif")},
+			{"crf", Option("int", "CRF", options.crf, crfOpts, -> @options[1][2]\getValue! != "gif" and @options[1][2]\getValue! != "webp")},
 			{"fps", Option("list", "FPS", options.fps, fpsOpts)},
-			{"video_speed", Option("list", "Video Speed", options.video_speed, speedOpts, -> @options[1][2]\getValue! == "mp4" or @options[1][2]\getValue! == "mp4-compat" or @options[1][2]\getValue! == "gif")},
+			{"video_speed", Option("list", "Video Speed", options.video_speed, speedOpts, -> @options[1][2]\getValue! == "mp4" or @options[1][2]\getValue! == "mp4-compat" or @options[1][2]\getValue! == "gif" or @options[1][2]\getValue! == "webp")},
 			{"mp4_preset", Option("list", "Preset", options.mp4_preset, mp4PresetOpt, -> @options[1][2]\getValue! == "mp4" or @options[1][2]\getValue! == "mp4-compat")},
 			{"nvenc_preset", Option("list", "Preset", options.nvenc_preset, nvencPresetOpt, -> @options[1][2]\getValue! == "mp4-nvenc")},
 			{"gif_quality_preset", Option("list", "GIF Quality", options.gif_quality_preset, gifQualityPresetOpts, -> @options[1][2]\getValue! == "gif")},
 			{"gif_dither", Option("list", "GIF Dither Type", options.gif_dither, gifDitherOpts, -> @options[1][2]\getValue! == "gif")},
+			{"webp_quality", Option("int", "WebP Quality", options.webp_quality, webpQualityOpts, -> @options[1][2]\getValue! == "webp")},
+			{"webp_fps", Option("list", "WebP FPS", options.webp_fps, webpFpsOpts, -> @options[1][2]\getValue! == "webp")},
+			{"webp_lossless", Option("bool", "WebP Lossless", options.webp_lossless, nil, -> @options[1][2]\getValue! == "webp")},
+			{"webp_effort", Option("list", "WebP Effort", options.webp_effort, webpEffortOpts, -> @options[1][2]\getValue! == "webp")},
 			-- {"force_square_pixels", Option("bool", "Force Square Pixels", options.force_square_pixels)},
 		}
 		@lastFormat = @options[1][2]\getValue!
@@ -220,7 +232,7 @@ class EncodeOptionsPage extends Page
 		if format == @lastFormat
 			return
 
-		if format == "gif"
+		if format == "gif" or format == "webp"
 			scaleOpt = @options[2][2]
 			if scaleOpt.value == 1
 				scaleOpt\setValue(360)
